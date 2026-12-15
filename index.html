@@ -662,7 +662,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     setTimeout(function () { URL.revokeObjectURL(u); }, 5000);
   }
   function exportXlsx() {
-    if (!data.length) { toast('هنوز شماره‌ای برای خروجی نیست.'); return; }
+    if (!data.length && !groups.length) { toast('هنوز چیزی برای خروجی نیست.'); return; }
     try {
       var rows = [['نام', 'شماره تلفن', 'نوع', 'اینستاگرام', 'تلگرام', 'آدرس', 'یادداشت', 'تاریخ ثبت', 'گروه']];
       sorted().forEach(function (r) {
@@ -674,6 +674,11 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
       ws['!cols'] = [{ wch: 26 }, { wch: 16 }, { wch: 10 }, { wch: 18 }, { wch: 18 }, { wch: 40 }, { wch: 40 }, { wch: 14 }, { wch: 24 }];
       var wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'شماره‌ها');
+      var grows = [['نام گروه', 'تعداد شماره']];
+      sortedGroups().forEach(function (g) { grows.push([g.name, countIn(g.id)]); });
+      var gws = XLSX.utils.aoa_to_sheet(grows);
+      gws['!cols'] = [{ wch: 30 }, { wch: 14 }];
+      XLSX.utils.book_append_sheet(wb, gws, 'گروه‌ها');
       wb.Workbook = { Views: [{ RTL: true }] };
       var out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
       var now = new Date();
@@ -712,6 +717,16 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
       catch (e) { fail('فایل خراب است یا اکسل معتبر نیست.'); }
       var ws = wb.Sheets[wb.SheetNames[0]];
       if (!ws) fail('فایل خالی است.');
+      var gnames = [];
+      wb.SheetNames.slice(1).forEach(function (sn) {
+        if (!/گروه|group/i.test(String(sn).replace(/[\s_\u200c]/g, ''))) return;
+        var gr = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: '', blankrows: false });
+        gr.forEach(function (row, ri) {
+          var nm = clean(row[0], 100);
+          if (!nm || (ri === 0 && /نامگروه|^گروه$|^group/i.test(normText(nm).replace(/[\s_\u200c]/g, '')))) return;
+          if (gnames.indexOf(nm) < 0) gnames.push(nm);
+        });
+      });
       var rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', blankrows: false });
       if (rows.length > MAX_ROWS + 1) fail('تعداد ردیف‌ها بیش از ۲۰٬۰۰۰ است.');
       var hi = -1, cols = null;
@@ -719,9 +734,9 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
         var c = findCols(rows[i]);
         if (c.phone > -1) { hi = i; cols = c; break; }
       }
-      if (!cols) fail('ستون «شماره تلفن» پیدا نشد. از فایلی استفاده کن که از همین برنامه گرفته‌ای.');
+      if (!cols && !gnames.length) fail('ستون «شماره تلفن» پیدا نشد. از فایلی استفاده کن که از همین برنامه گرفته‌ای.');
       var seen = {}, items = [], invalid = 0, dupes = 0;
-      rows.slice(hi + 1).forEach(function (row) {
+      if (cols) rows.slice(hi + 1).forEach(function (row) {
         var raw = row[cols.phone];
         var np = normPhone(typeof raw === 'number' ? String(raw) : raw);
         if (!np) { if (String(raw == null ? '' : raw).trim() !== '') invalid++; return; }
@@ -741,12 +756,19 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
           groupNames: cols.group > -1 ? splitGroups(row[cols.group]) : []
         });
       });
-      if (!items.length) fail('هیچ شماره معتبری در فایل پیدا نشد.');
-      return { items: items, invalid: invalid, dupes: dupes };
+      if (!items.length && !gnames.length) fail('هیچ شماره معتبری در فایل پیدا نشد.');
+      return { items: items, invalid: invalid, dupes: dupes, groupNames: gnames };
     });
   }
 
-  function withGroups(items) {
+  function ensureGroup(nm) {
+    var key = normText(nm);
+    var g = groups.find(function (x) { return normText(x.name) === key; });
+    if (!g) { g = { id: newId(), name: nm }; groups.push(g); }
+    return g;
+  }
+  function withGroups(items, extraNames) {
+    (extraNames || []).forEach(ensureGroup);
     return items.map(function (r) {
       var c = Object.assign({}, r, { groups: [] });
       delete c.groupNames;
@@ -765,6 +787,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     data.forEach(function (r) { existing[r.phone] = 1; });
     var fresh = res.items.filter(function (r) { return !existing[r.phone]; });
     var lines = [toFa(res.items.length) + ' شماره معتبر در فایل پیدا شد.'];
+    if (res.groupNames && res.groupNames.length) lines.push(toFa(res.groupNames.length) + ' گروه در فایل هست.');
     if (res.invalid) lines.push(toFa(res.invalid) + ' ردیف نامعتبر نادیده گرفته شد.');
     if (res.dupes) lines.push(toFa(res.dupes) + ' شماره تکراری داخل فایل بود.');
 
@@ -773,15 +796,16 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
       lines.push(toFa(fresh.length) + ' شماره جدید است و ' + toFa(res.items.length - fresh.length) + ' شماره از قبل در برنامه هست.');
       btns.append(
         h('button', { class: 'btn btn-primary', type: 'button', text: 'اضافه کردن شماره‌های جدید', onclick: function () {
-          if (!fresh.length) { closeModal(); toast('شماره جدیدی برای اضافه کردن نبود.'); return; }
-          data = data.concat(withGroups(fresh));
+          if (!fresh.length && !(res.groupNames || []).length) { closeModal(); toast('شماره جدیدی برای اضافه کردن نبود.'); return; }
+          data = data.concat(withGroups(fresh, res.groupNames));
           persistGroups();
           if (persist()) { closeModal(); render(); toast(toFa(fresh.length) + ' شماره اضافه شد'); }
         } }),
         h('button', { class: 'btn btn-danger', type: 'button', text: 'جایگزینی همه اطلاعات', onclick: function () {
           ask('جایگزینی همه اطلاعات', 'همه شماره‌های فعلی پاک می‌شوند و فقط شماره‌های این فایل می‌مانند. ادامه می‌دهی؟', 'جایگزین کن', true).then(function (ok) {
             if (!ok) { showImport(res); return; }
-            data = withGroups(res.items);
+            groups = [];
+            data = withGroups(res.items, res.groupNames);
             persistGroups();
             if (persist()) { render(); toast('اطلاعات بازیابی شد'); }
           });
@@ -789,7 +813,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
       );
     } else {
       btns.append(h('button', { class: 'btn btn-primary', type: 'button', text: 'بازیابی اطلاعات', onclick: function () {
-        data = withGroups(res.items);
+        data = withGroups(res.items, res.groupNames);
         persistGroups();
         if (persist()) { closeModal(); render(); toast('اطلاعات بازیابی شد'); show('list'); }
       } }));
