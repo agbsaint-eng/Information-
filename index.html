@@ -261,6 +261,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     if (!s) return '';
     return /^[A-Za-z0-9_]{5,32}$/.test(s) ? s : null;
   }
+  function recKey(r) { return r.phone || (r.instagram ? 'i:' + r.instagram.toLowerCase() : 't:' + r.telegram.toLowerCase()); }
   function splitGroups(v) {
     var seen = {}, out = [];
     String(v == null ? '' : v).split('،').forEach(function (x) {
@@ -298,13 +299,14 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
       a.forEach(function (r) {
         if (!r || typeof r.id !== 'string' || typeof r.name !== 'string') return;
         var np = normPhone(r.phone != null ? r.phone : r.mobile);
-        if (!np) return;
-        var mob = np.kind === 'mobile';
+        var ig0 = typeof r.instagram === 'string' ? r.instagram : '', tg0 = typeof r.telegram === 'string' ? r.telegram : '';
+        if (!np && !ig0 && !tg0) return;
+        var mob = true;
         var gs = Array.isArray(r.groups) ? r.groups : (typeof r.group === 'string' && r.group ? [r.group] : []);
         out.push({
-          id: r.id, name: r.name, phone: np.phone, kind: np.kind,
-          instagram: mob && typeof r.instagram === 'string' ? r.instagram : '',
-          telegram: mob && typeof r.telegram === 'string' ? r.telegram : '',
+          id: r.id, name: r.name, phone: np ? np.phone : '', kind: np ? np.kind : 'none',
+          instagram: mob ? ig0 : '',
+          telegram: mob ? tg0 : '',
           address: typeof r.address === 'string' ? r.address : '',
           note: typeof r.note === 'string' ? r.note : '',
           created: typeof r.created === 'string' ? r.created : '',
@@ -440,15 +442,15 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     var card = h('article', { class: 'card' },
       h('div', {},
         h('div', { class: 'name', text: r.name }),
-        h('div', { class: 'num' }, toFa(r.phone), r.kind === 'landline' ? h('span', { class: 'tag', text: 'ثابت' }) : null)
+        r.phone ? h('div', { class: 'num' }, toFa(r.phone), r.kind === 'landline' ? h('span', { class: 'tag', text: 'ثابت' }) : null) : h('div', { class: 'num' }, 'فقط آیدی')
       ),
       h('div', { class: 'chips' }, gs.length ? gs.map(function (g) { return h('span', { class: 'chip', text: g.name }); }) : h('span', { class: 'chip none', text: 'بدون گروه' })),
       r.instagram ? soc('اینستاگرام', 'https://instagram.com/', r.instagram) : null,
       r.telegram ? soc('تلگرام', 'https://t.me/', r.telegram) : null,
       r.address ? h('p', { class: 'note', text: 'نشانی: ' + r.address }) : null,
       r.note ? h('p', { class: 'note', text: r.note }) : null,
-      h('div', { class: 'actions' },
-        h('a', { class: 'btn btn-sm', href: 'tel:' + r.phone, text: 'تماس' }),
+      h('div', { class: r.phone ? 'actions' : 'actions actions2' },
+        r.phone ? h('a', { class: 'btn btn-sm', href: 'tel:' + r.phone, text: 'تماس' }) : null,
         h('button', { class: 'btn btn-sm', type: 'button', text: 'ویرایش', onclick: function () { openForm(r, ''); } }),
         h('button', { class: 'btn btn-sm btn-danger', type: 'button', text: 'حذف', onclick: function () { removeRec(r); } })
       )
@@ -579,11 +581,11 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
   function openForm(rec, presetGroup) {
     function fld(id, label, el) { return h('div', { class: 'field' }, h('label', { for: id, text: label }), el); }
     var name = h('input', { class: 'input', id: 'f-name', maxlength: '100', autocomplete: 'off', placeholder: 'مثلاً علی رضایی' });
-    var phone = h('input', { class: 'input', id: 'f-phone', type: 'tel', inputmode: 'tel', maxlength: '20', autocomplete: 'off', placeholder: '۰۹۱۲۳۴۵۶۷۸۹ یا ۰۲۱۱۲۳۴۵۶۷۸' });
+    var phone = h('input', { class: 'input', id: 'f-phone', type: 'tel', inputmode: 'tel', maxlength: '20', autocomplete: 'off', placeholder: '۰۹۱۲۳۴۵۶۷۸۹ (اگر آیدی داری، خالی بگذار)' });
     var kindEl = h('p', { class: 'kind' });
     var insta = h('input', { class: 'input ltr', id: 'f-insta', maxlength: '100', autocomplete: 'off', autocapitalize: 'none', placeholder: 'username' });
     var tele = h('input', { class: 'input ltr', id: 'f-tele', maxlength: '100', autocomplete: 'off', autocapitalize: 'none', placeholder: 'username' });
-    var soc = h('div', { class: 'stack' }, fld('f-insta', 'آیدی اینستاگرام (اختیاری)', insta), fld('f-tele', 'آیدی تلگرام (اختیاری)', tele));
+    var soc = h('div', { class: 'stack' }, fld('f-insta', 'آیدی اینستاگرام', insta), fld('f-tele', 'آیدی تلگرام', tele));
     var addr = h('textarea', { class: 'input', id: 'f-addr', maxlength: '500', placeholder: 'اختیاری' });
     var note = h('textarea', { class: 'input', id: 'f-note', maxlength: '300', placeholder: 'اختیاری' });
     var err = h('p', { class: 'err', role: 'alert' });
@@ -606,27 +608,32 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     function refresh() {
       var np = normPhone(phone.value);
       kindEl.textContent = np ? (np.kind === 'mobile' ? 'موبایل' : 'تلفن ثابت') : '';
-      soc.hidden = !(np && np.kind === 'mobile');
     }
     phone.addEventListener('input', refresh);
+    refresh();
 
     function submit() {
       var n = clean(name.value, 100);
-      var np = normPhone(phone.value);
+      var rawPhone = clean(phone.value, 20);
+      var np = rawPhone ? normPhone(rawPhone) : null;
       if (!n) { err.textContent = 'نام را وارد کن.'; name.focus(); return; }
-      if (!np) { err.textContent = 'شماره درست نیست. مثال: ۰۹۱۲۳۴۵۶۷۸۹ یا ۰۲۱۱۲۳۴۵۶۷۸'; phone.focus(); return; }
+      if (rawPhone && !np) { err.textContent = 'شماره درست نیست. مثال: ۰۹۱۲۳۴۵۶۷۸۹ یا ۰۲۱۱۲۳۴۵۶۷۸'; phone.focus(); return; }
       var ig = '', tg = '';
-      if (np.kind === 'mobile') {
+      {
         ig = normInsta(insta.value);
         if (ig === null) { err.textContent = 'آیدی اینستاگرام درست نیست.'; insta.focus(); return; }
         tg = normTele(tele.value);
         if (tg === null) { err.textContent = 'آیدی تلگرام درست نیست (۵ تا ۳۲ حرف انگلیسی، عدد یا _).'; tele.focus(); return; }
       }
-      var dup = data.find(function (x) { return x.phone === np.phone && (!rec || x.id !== rec.id); });
-      if (dup) { err.textContent = 'این شماره قبلاً برای «' + dup.name + '» ثبت شده است.'; return; }
+      if (!np && !ig && !tg) { err.textContent = 'شماره تلفن یا حداقل یک آیدی (اینستاگرام یا تلگرام) را وارد کن.'; phone.focus(); return; }
+      var dup = data.find(function (x) {
+        if (rec && x.id === rec.id) return false;
+        return (np && x.phone === np.phone) || (ig && x.instagram.toLowerCase() === ig.toLowerCase()) || (tg && x.telegram.toLowerCase() === tg.toLowerCase());
+      });
+      if (dup) { err.textContent = 'این شماره یا آیدی قبلاً برای «' + dup.name + '» ثبت شده است.'; return; }
       var gids = cbs.filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
       var fields = {
-        name: n, phone: np.phone, kind: np.kind, instagram: ig, telegram: tg,
+        name: n, phone: np ? np.phone : '', kind: np ? np.kind : 'none', instagram: ig, telegram: tg,
         address: clean(addr.value, 500, true), note: clean(note.value, 300, true), groups: gids
       };
       if (rec) Object.assign(rec, fields);
@@ -637,7 +644,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     openModal(h('div', { class: 'sheet' },
       h('h2', { text: rec ? 'ویرایش شماره' : 'افزودن شماره' }),
       fld('f-name', 'نام', name),
-      h('div', { class: 'field' }, h('label', { for: 'f-phone', text: 'شماره تلفن (موبایل یا ثابت)' }), phone, kindEl),
+      h('div', { class: 'field' }, h('label', { for: 'f-phone', text: 'شماره تلفن (اگر آیدی داری اختیاری است)' }), phone, kindEl),
       soc,
       fld('f-addr', 'نشانی', addr),
       fld('f-note', 'یادداشت', note),
@@ -667,10 +674,10 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
       var rows = [['نام', 'شماره تلفن', 'نوع', 'اینستاگرام', 'تلگرام', 'آدرس', 'یادداشت', 'تاریخ ثبت', 'گروه']];
       sorted().forEach(function (r) {
         var gn = r.groups.map(function (id) { var g = groupById(id); return g ? g.name : ''; }).filter(Boolean).join('، ');
-        rows.push([r.name, r.phone, r.kind === 'mobile' ? 'موبایل' : 'ثابت', r.instagram, r.telegram, r.address, r.note, (r.created || '').slice(0, 10), gn]);
+        rows.push([r.name, r.phone, r.kind === 'mobile' ? 'موبایل' : (r.kind === 'landline' ? 'ثابت' : 'فقط آیدی'), r.instagram, r.telegram, r.address, r.note, (r.created || '').slice(0, 10), gn]);
       });
       var ws = XLSX.utils.aoa_to_sheet(rows);
-      for (var i = 2; i <= rows.length; i++) { if (ws['B' + i]) { ws['B' + i].t = 's'; ws['B' + i].z = '@'; } }
+      for (var i = 2; i <= rows.length; i++) { if (ws['B' + i] && ws['B' + i].v !== '') { ws['B' + i].t = 's'; ws['B' + i].z = '@'; } }
       ws['!cols'] = [{ wch: 26 }, { wch: 16 }, { wch: 10 }, { wch: 18 }, { wch: 18 }, { wch: 40 }, { wch: 40 }, { wch: 14 }, { wch: 24 }];
       var wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'شماره‌ها');
@@ -738,18 +745,22 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
       var seen = {}, items = [], invalid = 0, dupes = 0;
       if (cols) rows.slice(hi + 1).forEach(function (row) {
         var raw = row[cols.phone];
-        var np = normPhone(typeof raw === 'number' ? String(raw) : raw);
-        if (!np) { if (String(raw == null ? '' : raw).trim() !== '') invalid++; return; }
-        if (seen[np.phone]) { dupes++; return; }
-        seen[np.phone] = 1;
-        var mob = np.kind === 'mobile';
+        var rawS = String(raw == null ? '' : raw).trim();
+        var np = rawS ? normPhone(typeof raw === 'number' ? String(raw) : raw) : null;
+        if (rawS && !np) { invalid++; return; }
+        var ig = cols.insta > -1 ? normInsta(row[cols.insta]) : '', tg = cols.tele > -1 ? normTele(row[cols.tele]) : '';
+        if (!np && !ig && !tg) return;
+        var key = np ? np.phone : (ig ? 'i:' + ig.toLowerCase() : 't:' + tg.toLowerCase());
+        if (seen[key]) { dupes++; return; }
+        seen[key] = 1;
+        var mob = true;
         var d = cols.date > -1 ? String(row[cols.date] || '') : '';
         items.push({
           id: newId(),
           name: clean(cols.name > -1 ? row[cols.name] : '', 100) || 'بدون نام',
-          phone: np.phone, kind: np.kind,
-          instagram: mob && cols.insta > -1 ? (normInsta(row[cols.insta]) || '') : '',
-          telegram: mob && cols.tele > -1 ? (normTele(row[cols.tele]) || '') : '',
+          phone: np ? np.phone : '', kind: np ? np.kind : 'none',
+          instagram: mob ? (ig || '') : '',
+          telegram: mob ? (tg || '') : '',
           address: clean(cols.addr > -1 ? row[cols.addr] : '', 500, true),
           note: clean(cols.note > -1 ? row[cols.note] : '', 300, true),
           created: /^\d{4}-\d{2}-\d{2}/.test(d) ? d.slice(0, 10) : new Date().toISOString(),
@@ -784,8 +795,8 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
 
   function showImport(res) {
     var existing = {};
-    data.forEach(function (r) { existing[r.phone] = 1; });
-    var fresh = res.items.filter(function (r) { return !existing[r.phone]; });
+    data.forEach(function (r) { existing[recKey(r)] = 1; });
+    var fresh = res.items.filter(function (r) { return !existing[recKey(r)]; });
     var lines = [toFa(res.items.length) + ' شماره معتبر در فایل پیدا شد.'];
     if (res.groupNames && res.groupNames.length) lines.push(toFa(res.groupNames.length) + ' گروه در فایل هست.');
     if (res.invalid) lines.push(toFa(res.invalid) + ' ردیف نامعتبر نادیده گرفته شد.');
