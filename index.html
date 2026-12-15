@@ -56,6 +56,11 @@ textarea.input{padding:var(--s3);min-height:96px;resize:vertical}
 .note{font-size:var(--f2);color:var(--mut);overflow-wrap:anywhere;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .mut{color:var(--mut);font-size:var(--f2)}
 .actions{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s2)}
+.card.tap{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.card.tap .actions{display:none}
+.card.tap.open{border-color:var(--accent)}
+.card.tap.open .actions{display:grid}
+.chip.none{background:var(--line);color:var(--mut)}
 .row{display:flex;justify-content:space-between;gap:var(--s3);font-size:var(--f2)}
 .row b{font-weight:700}
 
@@ -410,17 +415,17 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
   }
 
   function numCard(r, withGroup) {
-    var gs = withGroup ? sortedGroups().filter(function (g) { return r.groups.indexOf(g.id) > -1; }) : [];
+    var gs = sortedGroups().filter(function (g) { return r.groups.indexOf(g.id) > -1; });
     function soc(label, url, handle) {
       return h('a', { class: 'link', href: url + encodeURIComponent(handle), target: '_blank', rel: 'noopener noreferrer' },
         label + ': ', h('span', { class: 'ltr', text: '@' + handle }));
     }
-    return h('article', { class: 'card' },
+    var card = h('article', { class: 'card tap', tabindex: '0', role: 'button', 'aria-expanded': 'false' },
       h('div', {},
         h('div', { class: 'name', text: r.name }),
         h('div', { class: 'num' }, toFa(r.phone), r.kind === 'landline' ? h('span', { class: 'tag', text: 'ثابت' }) : null)
       ),
-      gs.length ? h('div', { class: 'chips' }, gs.map(function (g) { return h('span', { class: 'chip', text: g.name }); })) : null,
+      h('div', { class: 'chips' }, gs.length ? gs.map(function (g) { return h('span', { class: 'chip', text: g.name }); }) : h('span', { class: 'chip none', text: 'بدون گروه' })),
       r.instagram ? soc('اینستاگرام', 'https://instagram.com/', r.instagram) : null,
       r.telegram ? soc('تلگرام', 'https://t.me/', r.telegram) : null,
       r.address ? h('p', { class: 'note', text: 'نشانی: ' + r.address }) : null,
@@ -431,6 +436,16 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
         h('button', { class: 'btn btn-sm btn-danger', type: 'button', text: 'حذف', onclick: function () { removeRec(r); } })
       )
     );
+    function toggle() {
+      var open = !card.classList.contains('open');
+      document.querySelectorAll('.card.tap.open').forEach(function (c) { c.classList.remove('open'); c.setAttribute('aria-expanded', 'false'); });
+      if (open) { card.classList.add('open'); card.setAttribute('aria-expanded', 'true'); }
+    }
+    card.addEventListener('click', function (e) { if (e.target.closest('a,button')) return; toggle(); });
+    card.addEventListener('keydown', function (e) {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target === card) { e.preventDefault(); toggle(); }
+    });
+    return card;
   }
 
   /* ---------- groups page ---------- */
