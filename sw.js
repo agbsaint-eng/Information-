@@ -1,5 +1,5 @@
 /* Service worker: offline cache for this app. Bump CACHE on every release. */
-const CACHE = 'mobile-bank-v11';
+const CACHE = 'mobile-bank-v12';
 const FILES = ['./', './index.html', './manifest.webmanifest',
   './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 
