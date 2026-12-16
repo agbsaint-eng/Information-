@@ -251,13 +251,19 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     var l = normLandline(v);
     return l ? { phone: l, kind: 'landline' } : null;
   }
+  function pickHandle(raw) {
+    var t = toEn(clean(raw, 2000));
+    if (!/\s/.test(t)) return t;
+    var m = t.match(/(?:https?:\/\/)?(?:www\.)?(?:instagram\.com|t\.me|telegram\.me)\/[A-Za-z0-9._]+|@?[A-Za-z0-9._]+/);
+    return m ? m[0] : t;
+  }
   function normInsta(v) {
-    var s = toEn(clean(v, 200)).replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, '').replace(/^@+/, '').split(/[\/?#]/)[0];
+    var s = pickHandle(v).slice(0, 200).replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, '').replace(/^@+/, '').split(/[\/?#]/)[0];
     if (!s) return '';
     return /^[A-Za-z0-9._]{1,30}$/.test(s) ? s : null;
   }
   function normTele(v) {
-    var s = toEn(clean(v, 200)).replace(/^(https?:\/\/)?(www\.)?(t|telegram)\.me\//i, '').replace(/^@+/, '').split(/[\/?#]/)[0];
+    var s = pickHandle(v).slice(0, 200).replace(/^(https?:\/\/)?(www\.)?(t|telegram)\.me\//i, '').replace(/^@+/, '').split(/[\/?#]/)[0];
     if (!s) return '';
     return /^[A-Za-z0-9_]{5,32}$/.test(s) ? s : null;
   }
@@ -585,6 +591,14 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     var kindEl = h('p', { class: 'kind' });
     var insta = h('input', { class: 'input ltr', id: 'f-insta', maxlength: '100', autocomplete: 'off', autocapitalize: 'none', placeholder: 'username' });
     var tele = h('input', { class: 'input ltr', id: 'f-tele', maxlength: '100', autocomplete: 'off', autocapitalize: 'none', placeholder: 'username' });
+    [insta, tele].forEach(function (inp) {
+      inp.addEventListener('paste', function (e) {
+        var t = e.clipboardData && e.clipboardData.getData('text');
+        if (!t || !/\s/.test(t.trim())) return;
+        e.preventDefault();
+        inp.value = pickHandle(t);
+      });
+    });
     var soc = h('div', { class: 'stack' }, fld('f-insta', 'آیدی اینستاگرام', insta), fld('f-tele', 'آیدی تلگرام', tele));
     var addr = h('textarea', { class: 'input', id: 'f-addr', maxlength: '500', placeholder: 'اختیاری' });
     var note = h('textarea', { class: 'input', id: 'f-note', maxlength: '300', placeholder: 'اختیاری' });
