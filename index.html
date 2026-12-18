@@ -1141,7 +1141,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
         try {
           var res = await overpass('[out:json][timeout:25];(' + body + ');out center 300;');
           found = parsePlaces(res, lat, lon, label);
-        } catch (e2) { throw new Error('نشان: ' + why + ' | OSM: ' + String(e2 && e2.message || e2)); }
+        } catch (e2) { throw new Error('نشان[' + NESHAN_KEY.slice(-4) + ']: ' + why + ' | OSM: ' + String(e2 && e2.message || e2)); }
       }
       places = found;
       renderPlaces();
