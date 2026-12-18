@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://overpass-api.de https://overpass.kumi.systems https://nominatim.openstreetmap.org">
 <meta name="theme-color" content="#F82A12">
 <title>بانک شماره</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -161,6 +161,59 @@ nav .wrap{display:flex;padding:0}
       <p class="mut">اطلاعات فقط روی همین گوشی ذخیره می‌شود. اگر برنامه یا اطلاعات مرورگر پاک شود، بدون فایل اکسل قابل برگشت نیست.</p>
     </div>
   </section>
+  <section id="view-places" class="stack" hidden>
+    <div class="card">
+      <h2>جستجوی مکان</h2>
+      <div class="field"><label for="p-type">چه چیزی؟</label>
+        <select class="input" id="p-type">
+          <option value="amenity=cafe">کافه</option>
+          <option value="amenity=restaurant">رستوران</option>
+          <option value="amenity=fast_food">فست‌فود</option>
+          <option value="shop=bakery">نانوایی و شیرینی‌فروشی</option>
+          <option value="amenity=pharmacy">داروخانه</option>
+          <option value="amenity=hospital">بیمارستان</option>
+          <option value="amenity=clinic">درمانگاه و کلینیک</option>
+          <option value="amenity=dentist">دندانپزشکی</option>
+          <option value="amenity=bank">بانک</option>
+          <option value="amenity=atm">خودپرداز</option>
+          <option value="amenity=fuel">پمپ بنزین</option>
+          <option value="shop=supermarket">سوپرمارکت</option>
+          <option value="shop=convenience">خواروبار</option>
+          <option value="shop=mobile_phone">موبایل‌فروشی</option>
+          <option value="shop=clothes">پوشاک</option>
+          <option value="shop=books">کتاب‌فروشی</option>
+          <option value="shop=hairdresser">آرایشگاه</option>
+          <option value="shop=beauty">سالن زیبایی</option>
+          <option value="shop=car_repair">تعمیرگاه خودرو</option>
+          <option value="tourism=hotel">هتل</option>
+          <option value="leisure=fitness_centre">باشگاه ورزشی</option>
+          <option value="amenity=school">مدرسه</option>
+          <option value="amenity=parking">پارکینگ</option>
+          <option value="any">هر نوع (فقط با نام جستجو کن)</option>
+        </select>
+      </div>
+      <div class="field"><label for="p-name">نام شامل (اختیاری)</label>
+        <input class="input" id="p-name" type="search" placeholder="مثلاً: سیب، پارس…" autocomplete="off"></div>
+      <div class="field"><label for="p-rad">شعاع جستجو</label>
+        <select class="input" id="p-rad">
+          <option value="1000">۱ کیلومتر</option>
+          <option value="2000" selected>۲ کیلومتر</option>
+          <option value="5000">۵ کیلومتر</option>
+        </select>
+      </div>
+      <button class="btn btn-primary btn-block" id="p-near" type="button">اطراف من</button>
+      <div class="row">
+        <input class="input" id="p-q" type="search" placeholder="یا نام محله: سعادت‌آباد تهران" autocomplete="off" aria-label="نام شهر یا محله">
+        <button class="btn" id="p-go" type="button" style="flex:none">جستجو</button>
+      </div>
+      <p class="mut">بهتر است محله را جستجو کنی، نه کل شهر.</p>
+    </div>
+    <div class="field"><label for="p-group">افزودن به گروه</label><select class="input" id="p-group"></select></div>
+    <p class="mut" id="p-status" role="status"></p>
+    <button class="btn btn-block" id="p-all" type="button" hidden></button>
+    <div id="p-list" class="stack"></div>
+    <p class="mut" style="text-align:center">داده‌ها: © مشارکت‌کنندگان OpenStreetMap. ممکن است ناقص باشد؛ بیشتر مکان‌ها شماره ثبت نشده دارند.</p>
+  </section>
 </main>
 
 <div class="fabwrap" id="fab"><div class="wrap"><button class="btn btn-primary fab" id="btn-add" type="button">+ افزودن شماره</button></div></div>
@@ -174,6 +227,10 @@ nav .wrap{display:flex;padding:0}
     <button class="tab" id="tab-groups" role="tab" aria-selected="false" type="button">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
       گروه‌ها
+    </button>
+    <button class="tab" id="tab-places" role="tab" aria-selected="false" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      مکان‌یاب
     </button>
     <button class="tab" id="tab-admin" role="tab" aria-selected="false" type="button">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h8M18 6h2M4 12h2M12 12h8M4 18h10"/><circle cx="15" cy="6" r="3"/><circle cx="9" cy="12" r="3"/><circle cx="17" cy="18" r="3"/></svg>
@@ -272,7 +329,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     if (!s) return '';
     return /^[A-Za-z0-9_]{5,32}$/.test(s) ? s : null;
   }
-  function recKey(r) { return r.phone || (r.instagram ? 'i:' + r.instagram.toLowerCase() : 't:' + r.telegram.toLowerCase()); }
+  function recKey(r) { return r.phone || (r.instagram ? 'i:' + r.instagram.toLowerCase() : (r.telegram ? 't:' + r.telegram.toLowerCase() : 'm:' + (r.map || r.id))); }
   function phonesOf(r) { return (r.phone ? [r.phone] : []).concat(r.more || []); }
   function keysOf(r) { var p = phonesOf(r); return p.length ? p : [recKey(r)]; }
   function splitGroups(v) {
@@ -313,7 +370,8 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
         if (!r || typeof r.id !== 'string' || typeof r.name !== 'string') return;
         var np = normPhone(r.phone != null ? r.phone : r.mobile);
         var ig0 = typeof r.instagram === 'string' ? r.instagram : '', tg0 = typeof r.telegram === 'string' ? r.telegram : '';
-        if (!np && !ig0 && !tg0) return;
+        var map0 = typeof r.map === 'string' && /^https?:\/\/\S+$/.test(r.map) ? r.map.slice(0, 500) : '';
+        if (!np && !ig0 && !tg0 && !map0) return;
         var mob = true;
         var gs = Array.isArray(r.groups) ? r.groups : (typeof r.group === 'string' && r.group ? [r.group] : []);
         var more = (Array.isArray(r.more) ? r.more : []).map(normPhone).filter(Boolean).map(function (p) { return p.phone; });
@@ -321,6 +379,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
           more: more, id: r.id, name: r.name, phone: np ? np.phone : '', kind: np ? np.kind : 'none',
           instagram: mob ? ig0 : '',
           telegram: mob ? tg0 : '',
+          map: map0,
           address: typeof r.address === 'string' ? r.address : '',
           note: typeof r.note === 'string' ? r.note : '',
           created: typeof r.created === 'string' ? r.created : '',
@@ -449,6 +508,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     $('#st-last').textContent = meta.lastExport ? faDate(new Date(meta.lastExport)) : 'هنوز نگرفته‌ای';
     renderGroups();
     renderAdmin();
+    renderPlaces();
   }
 
   function makeTap(el) {
@@ -477,13 +537,14 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     var card = h('article', { class: 'card' },
       h('div', {},
         h('div', { class: 'name', text: r.name }),
-        r.phone ? h('div', { class: 'num' }, toFa(r.phone), r.kind === 'landline' ? h('span', { class: 'tag', text: 'ثابت' }) : null, h('button', { class: 'btn plus', type: 'button', text: '+', 'aria-label': 'افزودن شماره دیگر', onclick: function () { openForm(r, '', true); } })) : h('div', { class: 'num' }, 'فقط آیدی')
+        r.phone ? h('div', { class: 'num' }, toFa(r.phone), r.kind === 'landline' ? h('span', { class: 'tag', text: 'ثابت' }) : null, h('button', { class: 'btn plus', type: 'button', text: '+', 'aria-label': 'افزودن شماره دیگر', onclick: function () { openForm(r, '', true); } })) : h('div', { class: 'num' }, (r.instagram || r.telegram) ? 'فقط آیدی' : 'فقط نشانی')
       ),
       h('div', { class: 'chips' }, gs.length ? gs.map(function (g) { return h('span', { class: 'chip', text: g.name }); }) : h('span', { class: 'chip none', text: 'بدون گروه' })),
       (r.more || []).map(function (p) { return h('a', { class: 'link', href: 'tel:' + p }, 'شماره دیگر: ', h('span', { class: 'ltr', text: toFa(p) })); }),
       r.instagram ? soc('اینستاگرام', 'https://instagram.com/', r.instagram) : null,
       r.telegram ? soc('تلگرام', 'https://t.me/', r.telegram) : null,
       r.address ? h('p', { class: 'note', text: 'نشانی: ' + r.address }) : null,
+      r.map ? h('a', { class: 'link', href: r.map, target: '_blank', rel: 'noopener noreferrer', text: 'نمایش روی نقشه' }) : null,
       r.note ? h('p', { class: 'note', text: r.note }) : null,
       h('div', { class: r.phone ? 'actions' : 'actions actions2' },
         r.phone ? h('a', { class: 'btn btn-sm', href: 'tel:' + r.phone, text: 'تماس' }) : null,
@@ -614,7 +675,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     });
   }
 
-  function openForm(rec, presetGroup, addNumber) {
+  function openForm(rec, presetGroup, addNumber, prefill) {
     function fld(id, label, el) { return h('div', { class: 'field' }, h('label', { for: id, text: label }), el); }
     var name = h('input', { class: 'input', id: 'f-name', maxlength: '100', autocomplete: 'off', placeholder: 'مثلاً علی رضایی' });
     var phone = h('input', { class: 'input', id: 'f-phone', type: 'tel', inputmode: 'tel', maxlength: '20', autocomplete: 'off', placeholder: '۰۹۱۲۳۴۵۶۷۸۹ (اگر آیدی داری، خالی بگذار)' });
@@ -649,6 +710,9 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     if (rec) {
       name.value = rec.name; phone.value = rec.phone; insta.value = rec.instagram; tele.value = rec.telegram;
       addr.value = rec.address; note.value = rec.note;
+    } else if (prefill) {
+      name.value = prefill.name || ''; phone.value = prefill.phone || '';
+      addr.value = prefill.address || ''; note.value = prefill.note || '';
     }
     var extras = h('div', { class: 'stack' });
     function addPhone(value) {
@@ -684,6 +748,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
       p[1].addEventListener('input', function () { similar(box, p[0], p[1].value); });
     });
     if (rec) (rec.more || []).forEach(addPhone);
+    else if (prefill && prefill.more) prefill.more.forEach(addPhone);
     function refresh() {
       var np = normPhone(phone.value);
       kindEl.textContent = np ? (np.kind === 'mobile' ? 'موبایل' : 'تلفن ثابت') : '';
@@ -691,6 +756,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     phone.addEventListener('input', refresh);
     refresh();
 
+    var keepMap = rec ? (rec.map || '') : ((prefill && prefill.map) || '');
     function submit() {
       var n = clean(name.value, 100);
       var rawPhone = clean(phone.value, 20);
@@ -704,10 +770,10 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
         tg = normTele(tele.value);
         if (tg === null) { err.textContent = 'آیدی تلگرام درست نیست (۵ تا ۳۲ حرف انگلیسی، عدد یا _).'; tele.focus(); return; }
       }
-      if (!np && !ig && !tg) { err.textContent = 'شماره تلفن یا حداقل یک آیدی (اینستاگرام یا تلگرام) را وارد کن.'; phone.focus(); return; }
+      if (!np && !ig && !tg && !keepMap) { err.textContent = 'شماره تلفن یا حداقل یک آیدی (اینستاگرام یا تلگرام) را وارد کن.'; phone.focus(); return; }
       var dup = data.find(function (x) {
         if (rec && x.id === rec.id) return false;
-        return (ig && x.instagram.toLowerCase() === ig.toLowerCase()) || (tg && x.telegram.toLowerCase() === tg.toLowerCase());
+        return (ig && x.instagram.toLowerCase() === ig.toLowerCase()) || (tg && x.telegram.toLowerCase() === tg.toLowerCase()) || (keepMap && !np && !ig && !tg && x.map === keepMap);
       });
       var more = [], bad = null;
       extras.querySelectorAll('input').forEach(function (inp) {
@@ -727,7 +793,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
       var gids = cbs.filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
       var fields = {
         more: more, name: n, phone: np ? np.phone : '', kind: np ? np.kind : 'none', instagram: ig, telegram: tg,
-        address: clean(addr.value, 500, true), note: clean(note.value, 300, true), groups: gids
+        address: clean(addr.value, 500, true), note: clean(note.value, 300, true), groups: gids, map: keepMap
       };
       if (rec) Object.assign(rec, fields);
       else data.push(Object.assign({ id: newId(), created: new Date().toISOString() }, fields));
@@ -766,14 +832,14 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
   function exportXlsx() {
     if (!data.length && !groups.length) { toast('هنوز چیزی برای خروجی نیست.'); return; }
     try {
-      var rows = [['نام', 'شماره تلفن', 'نوع', 'اینستاگرام', 'تلگرام', 'آدرس', 'یادداشت', 'تاریخ ثبت', 'گروه', 'شماره‌های دیگر']];
+      var rows = [['نام', 'شماره تلفن', 'نوع', 'اینستاگرام', 'تلگرام', 'آدرس', 'یادداشت', 'تاریخ ثبت', 'گروه', 'شماره‌های دیگر', 'لینک نقشه']];
       sorted().forEach(function (r) {
         var gn = r.groups.map(function (id) { var g = groupById(id); return g ? g.name : ''; }).filter(Boolean).join('، ');
-        rows.push([r.name, r.phone, r.kind === 'mobile' ? 'موبایل' : (r.kind === 'landline' ? 'ثابت' : 'فقط آیدی'), r.instagram, r.telegram, r.address, r.note, (r.created || '').slice(0, 10), gn, (r.more || []).join('، ')]);
+        rows.push([r.name, r.phone, r.kind === 'mobile' ? 'موبایل' : (r.kind === 'landline' ? 'ثابت' : ((r.instagram || r.telegram) ? 'فقط آیدی' : 'فقط نشانی')), r.instagram, r.telegram, r.address, r.note, (r.created || '').slice(0, 10), gn, (r.more || []).join('، '), r.map || '']);
       });
       var ws = XLSX.utils.aoa_to_sheet(rows);
       for (var i = 2; i <= rows.length; i++) { if (ws['B' + i] && ws['B' + i].v !== '') { ws['B' + i].t = 's'; ws['B' + i].z = '@'; } }
-      ws['!cols'] = [{ wch: 26 }, { wch: 16 }, { wch: 10 }, { wch: 18 }, { wch: 18 }, { wch: 40 }, { wch: 40 }, { wch: 14 }, { wch: 24 }, { wch: 30 }];
+      ws['!cols'] = [{ wch: 26 }, { wch: 16 }, { wch: 10 }, { wch: 18 }, { wch: 18 }, { wch: 40 }, { wch: 40 }, { wch: 14 }, { wch: 24 }, { wch: 30 }, { wch: 50 }];
       var wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'شماره‌ها');
       var grows = [['نام گروه', 'تعداد شماره']];
@@ -794,13 +860,14 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
 
   /* ---------- Excel import ---------- */
   function findCols(row) {
-    var c = { phone: -1, name: -1, note: -1, date: -1, group: -1, more: -1, insta: -1, tele: -1, addr: -1 };
+    var c = { phone: -1, name: -1, note: -1, date: -1, group: -1, more: -1, insta: -1, tele: -1, addr: -1, map: -1 };
     row.forEach(function (cell, i) {
       var t = normText(String(cell)).replace(/[\s_\u200c]/g, '');
       if (!t) return;
       if (c.more < 0 && /دیگر/.test(t)) c.more = i;
       else if (c.insta < 0 && /اینستا|insta/.test(t)) c.insta = i;
       else if (c.tele < 0 && /تلگرام|telegram/.test(t)) c.tele = i;
+      else if (c.map < 0 && /نقشه|map/.test(t)) c.map = i;
       else if (c.addr < 0 && /آدرس|ادرس|نشانی|address/.test(t)) c.addr = i;
       else if (c.phone < 0 && /شماره|موبایل|همراه|تلفن|mobile|phone|tel|cell/.test(t)) c.phone = i;
       else if (c.name < 0 && /نام|اسم|name/.test(t)) c.name = i;
@@ -845,8 +912,10 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
         var np = rawS ? normPhone(typeof raw === 'number' ? String(raw) : raw) : null;
         if (rawS && !np) { invalid++; return; }
         var ig = cols.insta > -1 ? normInsta(row[cols.insta]) : '', tg = cols.tele > -1 ? normTele(row[cols.tele]) : '';
-        if (!np && !ig && !tg) return;
-        var key = np ? np.phone : (ig ? 'i:' + ig.toLowerCase() : 't:' + tg.toLowerCase());
+        var mp = cols.map > -1 ? String(row[cols.map] || '').trim() : '';
+        mp = /^https?:\/\/\S+$/.test(mp) ? mp.slice(0, 500) : '';
+        if (!np && !ig && !tg && !mp) return;
+        var key = np ? np.phone : (ig ? 'i:' + ig.toLowerCase() : (tg ? 't:' + tg.toLowerCase() : 'm:' + mp));
         var more = (cols.more > -1 ? String(row[cols.more] || '').split('،') : []).map(normPhone).filter(Boolean).map(function (p) { return p.phone; });
         var keys = np ? [key].concat(more) : [key];
         if (keys.some(function (k) { return seen[k]; })) { dupes++; return; }
@@ -859,6 +928,7 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
           phone: np ? np.phone : '', kind: np ? np.kind : 'none',
           instagram: mob ? (ig || '') : '',
           telegram: mob ? (tg || '') : '',
+          map: mp,
           address: clean(cols.addr > -1 ? row[cols.addr] : '', 500, true),
           note: clean(cols.note > -1 ? row[cols.note] : '', 300, true),
           created: /^\d{4}-\d{2}-\d{2}/.test(d) ? d.slice(0, 10) : new Date().toISOString(),
@@ -935,10 +1005,155 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     ), false);
   }
 
+  /* ---------- place search (OpenStreetMap) ---------- */
+  var places = [];
+  function qesc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\/g, '\\\\').replace(/"/g, '\\"'); }
+  function dist(a, b, c, d) {
+    var R = 6371000, x = (c - a) * Math.PI / 180, y = (d - b) * Math.PI / 180;
+    var k = Math.sin(x / 2) * Math.sin(x / 2) + Math.cos(a * Math.PI / 180) * Math.cos(c * Math.PI / 180) * Math.sin(y / 2) * Math.sin(y / 2);
+    return 2 * R * Math.asin(Math.sqrt(k));
+  }
+  function pStatus(m) { $('#p-status').textContent = m; }
+  function setPlaceBusy(b) { $('#p-near').disabled = b; $('#p-go').disabled = b; }
+  function osmPhones(t) {
+    var seen = {}, out = [];
+    [t.phone, t['contact:phone'], t.mobile, t['contact:mobile']].filter(Boolean).join(';').split(/[;,،\/]/).forEach(function (x) {
+      var p = normPhone(x);
+      if (p && !seen[p.phone]) { seen[p.phone] = 1; out.push(p.phone); }
+    });
+    return out;
+  }
+  function inBank(it) {
+    return it.phones.some(function (p) { return data.some(function (x) { return phonesOf(x).indexOf(p) > -1; }); }) ||
+      data.some(function (x) { return x.map && x.map === it.map; });
+  }
+  async function overpass(q) {
+    var eps = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'], err = null;
+    for (var i = 0; i < eps.length; i++) {
+      var ctrl = new AbortController(), t = setTimeout(function () { ctrl.abort(); }, 30000);
+      try {
+        var r = await fetch(eps[i], { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ctrl.signal });
+        clearTimeout(t);
+        if (r.ok) return await r.json();
+        err = new Error(String(r.status));
+      } catch (e) { clearTimeout(t); err = e; }
+    }
+    throw err || new Error('fail');
+  }
+  function parsePlaces(res, lat, lon, label) {
+    var seen = {}, out = [];
+    (res.elements || []).forEach(function (e) {
+      var t = e.tags || {}, la = e.lat || (e.center && e.center.lat), lo = e.lon || (e.center && e.center.lon);
+      var id = e.type + e.id;
+      if (typeof la !== 'number' || typeof lo !== 'number' || seen[id]) return;
+      seen[id] = 1;
+      var addr = t['addr:full'] || [t['addr:city'], t['addr:suburb'], t['addr:street'], t['addr:housenumber']].filter(Boolean).join('، ');
+      out.push({
+        name: clean(t['name:fa'] || t.name || 'بدون نام', 100),
+        cat: label || clean(t.amenity || t.shop || t.tourism || t.leisure || '', 40),
+        address: clean(addr, 500), phones: osmPhones(t), lat: la, lon: lo, map: 'https://www.openstreetmap.org/?mlat=' + la + '&mlon=' + lo + '#map=18/' + la + '/' + lo, d: Math.round(dist(lat, lon, la, lo))
+      });
+    });
+    out.sort(function (a, b) { return a.d - b.d; });
+    return out;
+  }
+  function renderPlaces() {
+    var sel = $('#p-group'), cur = sel.value;
+    sel.textContent = '';
+    sel.append(h('option', { value: '', text: 'بدون گروه' }));
+    sortedGroups().forEach(function (g) { sel.append(h('option', { value: g.id, text: g.name })); });
+    if (cur && groupById(cur)) sel.value = cur;
+    var box = $('#p-list');
+    box.textContent = '';
+    var addable = places.filter(function (it) { return !inBank(it); }).length;
+    $('#p-all').hidden = !addable;
+    $('#p-all').textContent = 'افزودن همه (' + toFa(addable) + ')';
+    places.forEach(function (it) {
+      var have = inBank(it);
+      var add = h('button', { class: 'btn btn-sm btn-primary', type: 'button', text: have ? '✓ در بانک است' : 'افزودن به بانک', onclick: function () {
+        openForm(null, $('#p-group').value, false, { name: it.name, phone: it.phones[0] || '', more: it.phones.slice(1), address: it.address, note: it.cat, map: it.map });
+      } });
+      add.disabled = have;
+      box.append(h('article', { class: 'card' },
+        h('div', { class: 'name', text: it.name }),
+        it.cat ? h('span', { class: 'chip', text: it.cat }) : null,
+        it.address ? h('p', { class: 'note', text: 'نشانی: ' + it.address }) : null,
+        h('div', { class: 'num', text: it.phones.length ? toFa(it.phones.join('، ')) : 'شماره ثبت نشده' }),
+        h('div', { class: 'mut', text: 'فاصله: ' + toFa(it.d) + ' متر' }),
+        h('div', { class: 'actions actions2' },
+          h('a', { class: 'btn btn-sm', href: it.map, target: '_blank', rel: 'noopener noreferrer', text: 'نقشه' }),
+          add)
+      ));
+    });
+  }
+  function placeReady() {
+    if ($('#p-type').value === 'any' && !$('#p-name').value.trim()) { toast('نام چیزی که دنبالش هستی را بنویس'); return false; }
+    return true;
+  }
+  async function placeRun(lat, lon) {
+    var sel = $('#p-type').value, nm = $('#p-name').value.trim(), r = +$('#p-rad').value, kv = sel.split('=');
+    var base = sel === 'any' ? '' : '["' + kv[0] + '"="' + kv[1] + '"]';
+    var ar = '(around:' + r + ',' + lat + ',' + lon + ')', body;
+    if (nm) { var n = qesc(nm); body = 'nwr' + base + '["name"~"' + n + '",i]' + ar + ';nwr' + base + '["name:fa"~"' + n + '",i]' + ar + ';'; }
+    else body = 'nwr' + base + ar + ';';
+    var label = sel === 'any' ? '' : $('#p-type').options[$('#p-type').selectedIndex].text;
+    setPlaceBusy(true);
+    pStatus('در حال جستجو...');
+    try {
+      var res = await overpass('[out:json][timeout:25];(' + body + ');out center 300;');
+      places = parsePlaces(res, lat, lon, label);
+      renderPlaces();
+      pStatus(places.length ? toFa(places.length) + ' مورد پیدا شد' + (places.length >= 300 ? ' (سقف نتایج؛ شعاع را کمتر کن)' : '') : 'چیزی پیدا نشد. شعاع را بیشتر کن یا محله‌ی دیگری را امتحان کن.');
+    } catch (e) { pStatus('اتصال برقرار نشد. اینترنت را بررسی کن و کمی بعد دوباره امتحان کن.'); }
+    setPlaceBusy(false);
+  }
+  function placeNear() {
+    if (!placeReady()) return;
+    if (!navigator.geolocation) { toast('موقعیت‌یابی در این مرورگر ممکن نیست'); return; }
+    pStatus('در حال پیدا کردن موقعیت...');
+    navigator.geolocation.getCurrentPosition(
+      function (p) { placeRun(p.coords.latitude, p.coords.longitude); },
+      function () { pStatus('اجازه‌ی موقعیت داده نشد. به‌جاش نام محله را جستجو کن.'); },
+      { timeout: 15000 });
+  }
+  async function placeSearch() {
+    if (!placeReady()) return;
+    var q = $('#p-q').value.trim();
+    if (!q) { toast('نام شهر یا محله را بنویس'); return; }
+    setPlaceBusy(true);
+    pStatus('در حال پیدا کردن محل...');
+    try {
+      var r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=fa&q=' + encodeURIComponent(q));
+      if (!r.ok) throw new Error(String(r.status));
+      var j = await r.json();
+      if (!j.length || isNaN(+j[0].lat) || isNaN(+j[0].lon)) { pStatus('این محل پیدا نشد. اسم را دقیق‌تر بنویس.'); setPlaceBusy(false); return; }
+      setPlaceBusy(false);
+      await placeRun(+j[0].lat, +j[0].lon);
+    } catch (e) { pStatus('اتصال برقرار نشد. کمی بعد دوباره امتحان کن.'); setPlaceBusy(false); }
+  }
+  function addAllPlaces() {
+    var g = groupById($('#p-group').value);
+    var todo = places.filter(function (it) { return !inBank(it); });
+    if (!todo.length) return;
+    var noPh = todo.filter(function (it) { return !it.phones.length; }).length;
+    ask('افزودن به بانک', toFa(todo.length) + ' مورد ' + (g ? 'در گروه «' + g.name + '»' : 'بدون گروه') + ' اضافه شود؟' + (noPh ? ' (' + toFa(noPh) + ' مورد شماره ندارد و فقط با نشانی و لینک نقشه ذخیره می‌شود.)' : ''), 'اضافه کن', false).then(function (ok) {
+      if (!ok) return;
+      var n = 0;
+      todo.forEach(function (it) {
+        if (inBank(it)) return;
+        var np = it.phones.length ? normPhone(it.phones[0]) : null;
+        data.push({ id: newId(), created: new Date().toISOString(), more: it.phones.slice(1), name: it.name, phone: np ? np.phone : '', kind: np ? np.kind : 'none', map: it.map,
+          instagram: '', telegram: '', address: it.address, note: it.cat, groups: g ? [g.id] : [] });
+        n++;
+      });
+      if (persist()) { render(); toast(toFa(n) + ' مورد اضافه شد'); }
+    });
+  }
+
   /* ---------- tabs ---------- */
   function show(tab) {
     currentTab = tab;
-    ['list', 'groups', 'admin'].forEach(function (t) {
+    ['list', 'groups', 'places', 'admin'].forEach(function (t) {
       $('#view-' + t).hidden = t !== tab;
       $('#tab-' + t).setAttribute('aria-selected', String(t === tab));
     });
@@ -950,6 +1165,11 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
   $('#tab-list').addEventListener('click', function () { show('list'); });
   $('#tab-groups').addEventListener('click', function () { curGroup = null; renderGroups(); show('groups'); });
   $('#tab-admin').addEventListener('click', function () { show('admin'); });
+  $('#tab-places').addEventListener('click', function () { renderPlaces(); show('places'); });
+  $('#p-near').addEventListener('click', placeNear);
+  $('#p-go').addEventListener('click', placeSearch);
+  $('#p-q').addEventListener('keydown', function (e) { if (e.key === 'Enter') placeSearch(); });
+  $('#p-all').addEventListener('click', addAllPlaces);
   $('#btn-newgroup').addEventListener('click', function () { openGroupForm(null); });
   $('#btn-add').addEventListener('click', function () {
     openForm(null, currentTab === 'groups' && curGroup !== NONE ? curGroup : '');
