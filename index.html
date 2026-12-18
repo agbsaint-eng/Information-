@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://overpass-api.de https://overpass.kumi.systems https://nominatim.openstreetmap.org">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://api.neshan.org https://overpass-api.de https://overpass.kumi.systems https://nominatim.openstreetmap.org">
 <meta name="theme-color" content="#F82A12">
 <title>بانک شماره</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -1040,6 +1040,37 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     }
     throw err || new Error('fail');
   }
+  var NESHAN_KEY = 'service.a524a3489a774e768b35fda147f8fb10';
+  async function neshanSearch(term, lat, lon) {
+    var ctrl = new AbortController(), t = setTimeout(function () { ctrl.abort(); }, 15000);
+    try {
+      var r = await fetch('https://api.neshan.org/v1/search?term=' + encodeURIComponent(term) + '&lat=' + lat + '&lng=' + lon,
+        { headers: { 'Api-Key': NESHAN_KEY }, signal: ctrl.signal });
+      clearTimeout(t);
+      if (!r.ok) throw new Error('neshan ' + r.status);
+      return await r.json();
+    } catch (e) { clearTimeout(t); throw e; }
+  }
+  function parseNeshan(res, lat, lon, label) {
+    var out = [];
+    (res.items || []).forEach(function (x) {
+      var loc = x.location || {};
+      var lo = +(loc.x != null ? loc.x : (loc.lng != null ? loc.lng : loc.longitude));
+      var la = +(loc.y != null ? loc.y : (loc.lat != null ? loc.lat : loc.latitude));
+      if (!isFinite(la) || !isFinite(lo)) return;
+      var addr = typeof x.address === 'string' ? x.address : '';
+      if (!addr) addr = [x.region, x.neighbourhood].filter(Boolean).join('، ');
+      var ph = osmPhones({ phone: [x.phone, x.tel, x.mobile].filter(Boolean).join(';') });
+      out.push({
+        name: clean(x.title || 'بدون نام', 100),
+        cat: label || clean(typeof x.category === 'string' ? x.category : (x.type || ''), 40),
+        address: clean(addr, 500), phones: ph, lat: la, lon: lo, d: Math.round(dist(lat, lon, la, lo)),
+        map: 'https://www.google.com/maps?q=' + la + ',' + lo
+      });
+    });
+    out.sort(function (a, b) { return a.d - b.d; });
+    return out;
+  }
   function parsePlaces(res, lat, lon, label) {
     var seen = {}, out = [];
     (res.elements || []).forEach(function (e) {
@@ -1100,11 +1131,22 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     setPlaceBusy(true);
     pStatus('در حال جستجو...');
     try {
-      var res = await overpass('[out:json][timeout:25];(' + body + ');out center 300;');
-      places = parsePlaces(res, lat, lon, label);
+      var found = null, why = '';
+      try {
+        var term = (label ? label + ' ' : '') + nm;
+        var nres = await neshanSearch(term.trim(), lat, lon);
+        found = parseNeshan(nres, lat, lon, label).filter(function (it) { return it.d <= r * 1.5; });
+      } catch (e1) { why = String(e1 && e1.message || e1); found = null; }
+      if (found === null) {
+        try {
+          var res = await overpass('[out:json][timeout:25];(' + body + ');out center 300;');
+          found = parsePlaces(res, lat, lon, label);
+        } catch (e2) { throw new Error('نشان: ' + why + ' | OSM: ' + String(e2 && e2.message || e2)); }
+      }
+      places = found;
       renderPlaces();
       pStatus(places.length ? toFa(places.length) + ' مورد پیدا شد' + (places.length >= 300 ? ' (سقف نتایج؛ شعاع را کمتر کن)' : '') : 'چیزی پیدا نشد. شعاع را بیشتر کن یا محله‌ی دیگری را امتحان کن.');
-    } catch (e) { pStatus('اتصال برقرار نشد. اینترنت را بررسی کن و کمی بعد دوباره امتحان کن.'); }
+    } catch (e) { pStatus('اتصال برقرار نشد. (' + String(e && e.message || e).slice(0, 120) + ')'); }
     setPlaceBusy(false);
   }
   function placeNear() {
@@ -1123,13 +1165,25 @@ parse_Primary(n.content)}catch(l){}a="/EncryptionInfo";n=Qe.find(e,a);if(!n||!n.
     setPlaceBusy(true);
     pStatus('در حال پیدا کردن محل...');
     try {
-      var r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=fa&q=' + encodeURIComponent(q));
-      if (!r.ok) throw new Error(String(r.status));
-      var j = await r.json();
-      if (!j.length || isNaN(+j[0].lat) || isNaN(+j[0].lon)) { pStatus('این محل پیدا نشد. اسم را دقیق‌تر بنویس.'); setPlaceBusy(false); return; }
+      var gl = null, gn = null;
+      try {
+        var ctrl = new AbortController(), tm = setTimeout(function () { ctrl.abort(); }, 8000);
+        var r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=fa&q=' + encodeURIComponent(q), { signal: ctrl.signal });
+        clearTimeout(tm);
+        if (!r.ok) throw new Error(String(r.status));
+        var j = await r.json();
+        if (j.length && isFinite(+j[0].lat) && isFinite(+j[0].lon)) gl = [+j[0].lat, +j[0].lon];
+        else gn = 'none';
+      } catch (e0) { gn = 'fail'; }
+      if (!gl) {
+        var nr = await neshanSearch(q, 35.6892, 51.389);
+        var first = (nr.items || []).map(function (x) { return x.location || {}; }).filter(function (l) { return isFinite(+l.y) && isFinite(+l.x); })[0];
+        if (first) gl = [+first.y, +first.x];
+      }
+      if (!gl) { pStatus('این محل پیدا نشد. اسم را دقیق‌تر بنویس.'); setPlaceBusy(false); return; }
       setPlaceBusy(false);
-      await placeRun(+j[0].lat, +j[0].lon);
-    } catch (e) { pStatus('اتصال برقرار نشد. کمی بعد دوباره امتحان کن.'); setPlaceBusy(false); }
+      await placeRun(gl[0], gl[1]);
+    } catch (e) { pStatus('اتصال برقرار نشد. (' + String(e && e.message || e).slice(0, 120) + ')'); setPlaceBusy(false); }
   }
   function addAllPlaces() {
     var g = groupById($('#p-group').value);
